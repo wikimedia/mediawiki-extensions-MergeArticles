@@ -10,7 +10,6 @@ use MediaWiki\Content\ContentHandler;
 use MediaWiki\FileRepo\File\File;
 use MediaWiki\FileRepo\RepoGroup;
 use MediaWiki\HookContainer\HookContainer;
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Message\Message;
 use MediaWiki\Page\DeletePageFactory;
 use MediaWiki\Page\WikiPageFactory;
@@ -49,7 +48,7 @@ class MergeBase extends ApiBase {
 		ApiMain $mainModule, string $moduleName,
 		private readonly HookContainer $hookContainer,
 		private readonly WikiPageFactory $wikiPageFactory,
-		private readonly RepoGroup $repoGroup,
+		protected readonly RepoGroup $repoGroup,
 		private readonly DeletePageFactory $deletePageFactory
 	) {
 		parent::__construct( $mainModule, $moduleName );
@@ -217,8 +216,7 @@ class MergeBase extends ApiBase {
 	 * @return bool
 	 */
 	protected function uploadFile( File $file ) {
-		$services = MediaWikiServices::getInstance();
-		$localFileRepo = $services->getRepoGroup()->getLocalRepo();
+		$localFileRepo = $this->repoGroup->getLocalRepo();
 
 		$uploadStash = new \UploadStash( $localFileRepo, $this->getUser() );
 		$uploadFile = $uploadStash->stashFile( $file->getLocalRefPath(), "file" );

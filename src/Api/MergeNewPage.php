@@ -3,7 +3,6 @@
 namespace MergeArticles\Api;
 
 use MediaWiki\Api\ApiUsageException;
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Status\Status;
 use MediaWiki\Title\Title;
 use Wikimedia\ParamValidator\ParamValidator;
@@ -70,7 +69,7 @@ class MergeNewPage extends MergeBase {
 	 * @return bool
 	 */
 	protected function mergeFile() {
-		$file = MediaWikiServices::getInstance()->getRepoGroup()->findFile( $this->targetTitle );
+		$file = $this->repoGroup->findFile( $this->targetTitle );
 		if ( $file ) {
 			$this->status = Status::newFatal( 'target-file-exists' );
 			return false;

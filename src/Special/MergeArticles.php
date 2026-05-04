@@ -3,8 +3,9 @@
 namespace MergeArticles\Special;
 
 use MediaWiki\Content\TextContent;
+use MediaWiki\FileRepo\RepoGroup;
 use MediaWiki\Html\Html;
-use MediaWiki\MediaWikiServices;
+use MediaWiki\Page\WikiPageFactory;
 use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
@@ -32,7 +33,10 @@ class MergeArticles extends SpecialPage {
 
 	public function __construct(
 		private readonly TitleFactory $titleFactory,
-		private readonly ILoadBalancer $lb
+		private readonly ILoadBalancer $lb,
+		private readonly RepoGroup $repoGroup,
+		private readonly WikiPageFactory $wikiPageFactory,
+		private readonly PageFilterFactory $pageFilterFactory,
 	) {
 		parent::__construct( 'MergeArticles' );
 	}
@@ -66,12 +70,8 @@ class MergeArticles extends SpecialPage {
 		$this->getOutput()->addModules( 'ext.mergearticles.overview' );
 		$this->getOutput()->addJsConfigVars( 'maAvailablePages', $this->getAvailablePages() );
 
-		/** @var PageFilterFactory $filterFactory */
-		$filterFactory = MediaWikiServices::getInstance()->getService(
-			'MergeArticlesPageFilterFactory'
-		);
-		$this->getOutput()->addJsConfigVars( 'maFilterModules', $filterFactory->getRLModules() );
-		$this->getOutput()->addJsConfigVars( 'maFilters', $filterFactory->getFiltersForClient() );
+		$this->getOutput()->addJsConfigVars( 'maFilterModules', $this->pageFilterFactory->getRLModules() );
+		$this->getOutput()->addJsConfigVars( 'maFilters', $this->pageFilterFactory->getFiltersForClient() );
 		$this->getOutput()->addHTML( Html::element( 'div', [ 'id' => 'merge-articles-overview' ] ) );
 	}
 
@@ -459,10 +459,6 @@ class MergeArticles extends SpecialPage {
 	 * @return array
 	 */
 	private function getItemData( $draftTitle, $title ) {
-		/** @var PageFilterFactory $filterFactory */
-		$filterFactory = MediaWikiServices::getInstance()->getService(
-			'MergeArticlesPageFilterFactory'
-		);
 		$originData = [
 			'id' => $draftTitle->getArticleID(),
 			'text' => $draftTitle->getPrefixedText(),
@@ -472,7 +468,7 @@ class MergeArticles extends SpecialPage {
 		 * @var string $name
 		 * @var IPageFilter $filter
 		 */
-		foreach ( $filterFactory->getFilters() as $name => $filter ) {
+		foreach ( $this->pageFilterFactory->getFilters() as $name => $filter ) {
 			$originData = array_merge(
 				$filter->getFilterableData( $draftTitle ), $originData
 			);
@@ -514,13 +510,12 @@ class MergeArticles extends SpecialPage {
 	}
 
 	protected function isValidFile(): bool {
-		$fileRepo = MediaWikiServices::getInstance()->getRepoGroup();
-		$file = $fileRepo->findFile( $this->originTitle );
+		$file = $this->repoGroup->findFile( $this->originTitle );
 		if ( !$file ) {
 			return false;
 		}
 		if ( $this->targetTitle instanceof Title && $this->targetTitle->exists() ) {
-			$file = $fileRepo->findFile( $this->targetTitle );
+			$file = $this->repoGroup->findFile( $this->targetTitle );
 			if ( !$file ) {
 				return false;
 			}
@@ -532,8 +527,7 @@ class MergeArticles extends SpecialPage {
 	 * @return array
 	 */
 	protected function getFileInfo() {
-		$fileRepo = MediaWikiServices::getInstance()->getRepoGroup();
-		$file = $fileRepo->findFile( $this->originTitle );
+		$file = $this->repoGroup->findFile( $this->originTitle );
 
 		$fileInfo = [
 			'origin' => [
@@ -546,7 +540,7 @@ class MergeArticles extends SpecialPage {
 			]
 		];
 		if ( $this->targetTitle instanceof Title && $this->targetTitle->exists() ) {
-			$targetFile = $fileRepo->findFile( $this->targetTitle );
+			$targetFile = $this->repoGroup->findFile( $this->targetTitle );
 			$fileInfo[ 'target' ] = [
 				'name' => $targetFile->getName(),
 				'url' => $targetFile->getUrl(),
@@ -580,7 +574,7 @@ class MergeArticles extends SpecialPage {
 	 * @return string
 	 */
 	protected function getPageContentText( $title ) {
-		$wikipage = MediaWikiServices::getInstance()->getWikiPageFactory()->newFromTitle( $title );
+		$wikipage = $this->wikiPageFactory->newFromTitle( $title );
 		$content = $wikipage->getContent();
 		return ( $content instanceof TextContent ) ? $content->getText() : '';
 	}

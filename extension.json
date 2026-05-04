@@ -39,7 +39,13 @@
 	"SpecialPages": {
 		"MergeArticles": {
 			"class": "\\MergeArticles\\Special\\MergeArticles",
-			"services": [ "TitleFactory", "DBLoadBalancer" ]
+			"services": [
+				"TitleFactory",
+				"DBLoadBalancer",
+				"RepoGroup",
+				"WikiPageFactory",
+				"MergeArticlesPageFilterFactory"
+			]
 		}
 	},
 	"ServiceWiringFiles": [
